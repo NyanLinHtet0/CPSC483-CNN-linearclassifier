@@ -1,0 +1,32 @@
+{
+    "source_file": "train_20x20_dataset_ysize=10.npz",
+    "output_file": "balanced_datasets\\balanced_train_20x20_dataset_ysize=10.npz",
+    "seed": 42,
+    "target_count_per_class": 5421,
+    "original_total": 60000,
+    "balanced_total": 54210,
+    "original_counts": {
+        "0": 5923,
+        "1": 6742,
+        "2": 5958,
+        "3": 6131,
+        "4": 5842,
+        "5": 5421,
+        "6": 5918,
+        "7": 6265,
+        "8": 5851,
+        "9": 5949
+    },
+    "balanced_counts": {
+        "0": 5421,
+        "1": 5421,
+        "2": 5421,
+        "3": 5421,
+        "4": 5421,
+        "5": 5421,
+        "6": 5421,
+        "7": 5421,
+        "8": 5421,
+        "9": 5421
+    }
+}

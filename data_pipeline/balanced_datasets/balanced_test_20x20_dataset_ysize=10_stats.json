@@ -1,0 +1,32 @@
+{
+    "source_file": "test_20x20_dataset_ysize=10.npz",
+    "output_file": "balanced_datasets\\balanced_test_20x20_dataset_ysize=10.npz",
+    "seed": 42,
+    "target_count_per_class": 892,
+    "original_total": 10000,
+    "balanced_total": 8920,
+    "original_counts": {
+        "0": 980,
+        "1": 1135,
+        "2": 1032,
+        "3": 1010,
+        "4": 982,
+        "5": 892,
+        "6": 958,
+        "7": 1028,
+        "8": 974,
+        "9": 1009
+    },
+    "balanced_counts": {
+        "0": 892,
+        "1": 892,
+        "2": 892,
+        "3": 892,
+        "4": 892,
+        "5": 892,
+        "6": 892,
+        "7": 892,
+        "8": 892,
+        "9": 892
+    }
+}

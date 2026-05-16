@@ -1,0 +1,2 @@
+training_runs/trained_pytorch_widths=[32,_64]_fc=[128,_64]_input(20,_20)_ysize=10_lr=0.005_batch=1024_epoch=400_unfiltered_data/*.npz
+*.pt
