@@ -1,0 +1,3 @@
+label,source_model,device,epochs,learning_rate,batch_size,train_loss_initial,train_loss_final,test_loss_final,test_accuracy_final,loss_reduction_percent,training_time_seconds,estimated_parameter_count,metrics_path
+BatchSGD,pytorch,cuda,400,0.005,1024,1.9575194518651013,0.029251790550818987,0.034332347520931956,98.84529147982063,98.50567050442599,356.4063527999988,232650,balanced_metrics.json
+BatchSGD with Momentum,pytorch,cuda,400,0.005,1024,1.120054808612504,0.0006987538353322334,0.04095819420410913,98.96860986547085,99.93761431762452,320.0821880000003,232650,sgdmom_metrics.json
