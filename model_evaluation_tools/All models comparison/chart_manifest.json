@@ -1,0 +1,11 @@
+{
+  "epoch_train_loss_comparison": "charts\\01_epoch_train_loss_comparison.png",
+  "epoch_test_loss_comparison": "charts\\02_epoch_test_loss_comparison.png",
+  "test_accuracy_comparison": "charts\\03_test_accuracy_comparison.png",
+  "generalization_gap": "charts\\04_generalization_gap.png",
+  "batch_loss_smoothed": "charts\\05_batch_loss_smoothed.png",
+  "final_accuracy_bar": "charts\\06_final_accuracy_bar.png",
+  "final_loss_bar": "charts\\07_final_loss_bar.png",
+  "loss_reduction_bar": "charts\\08_loss_reduction_bar.png",
+  "training_time_bar": "charts\\09_training_time_bar.png"
+}

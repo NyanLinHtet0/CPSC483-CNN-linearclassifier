@@ -18,13 +18,13 @@ def main():
     #   optimizer_name = "sgd"  -> SGD + momentum if momentum > 0.0
     #   optimizer_name = "adam" -> Adam optimizer, momentum is ignored
 
-    optimizer_name = "adam"
-    momentum = 0.9
+    optimizer_name = "sgd"
+    momentum = 0.0
     weight_decay = 0.0
 
     # For SGD + momentum, 0.005 is fine to start.
     # For Adam, try 0.001 first.
-    learning_rate = 0.001
+    learning_rate = 0.005
     batch_size = 1024
 
     run_name = (

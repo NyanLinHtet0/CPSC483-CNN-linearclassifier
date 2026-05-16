@@ -59,6 +59,9 @@ SVM_MARGIN = 1.0
 # For your expected feature shape, CUDA should usually be fine.
 FEATURE_STORAGE_DEVICE = "cuda"
 
+# Saves the SVM head weights after every epoch.
+SAVE_WEIGHTS_PER_EPOCH = True
+
 
 def seed_everything(seed: int) -> None:
     torch.manual_seed(seed)
@@ -251,11 +254,13 @@ def evaluate_head(
     y: torch.Tensor,
     batch_size: int,
     num_classes: int,
+    criterion: nn.Module | None = None,
 ) -> dict[str, Any]:
     head.eval()
 
     total_correct = 0
     total_samples = 0
+    total_loss = 0.0
 
     confusion = torch.zeros((num_classes, num_classes), dtype=torch.long, device=X.device)
 
@@ -263,20 +268,31 @@ def evaluate_head(
         scores = head(batch_X)
         predictions = torch.argmax(scores, dim=1)
 
+        batch_size_actual = batch_y.numel()
+
+        if criterion is not None:
+            batch_loss = criterion(scores, batch_y)
+            total_loss += float(batch_loss.detach().cpu()) * batch_size_actual
+
         total_correct += int((predictions == batch_y).sum().item())
-        total_samples += int(batch_y.numel())
+        total_samples += int(batch_size_actual)
 
         for true_label, pred_label in zip(batch_y, predictions):
             confusion[int(true_label), int(pred_label)] += 1
 
     accuracy = total_correct / max(total_samples, 1)
 
-    return {
+    results = {
         "accuracy": float(accuracy),
         "correct": int(total_correct),
         "samples": int(total_samples),
         "confusion_matrix": confusion.cpu().numpy(),
     }
+
+    if criterion is not None:
+        results["loss"] = float(total_loss / max(total_samples, 1))
+
+    return results
 
 
 def train_torch_linear_svm(
@@ -286,6 +302,8 @@ def train_torch_linear_svm(
     y_test: torch.Tensor,
     num_classes: int,
     device: torch.device,
+    epoch_save_dir: str | Path | None = None,
+    epoch_checkpoint_extra: dict[str, Any] | None = None,
 ) -> tuple[LinearSVMHead, dict[str, Any]]:
     input_features = int(X_train.shape[1])
 
@@ -309,9 +327,14 @@ def train_torch_linear_svm(
 
     history = {
         "train_loss": [],
+        "test_loss": [],
         "train_accuracy": [],
         "test_accuracy": [],
     }
+
+    if epoch_save_dir is not None:
+        epoch_save_dir = Path(epoch_save_dir)
+        epoch_save_dir.mkdir(parents=True, exist_ok=True)
 
     start_time = time.perf_counter()
 
@@ -347,6 +370,7 @@ def train_torch_linear_svm(
             y=y_train,
             batch_size=BATCH_SIZE,
             num_classes=num_classes,
+            criterion=criterion,
         )
         test_eval = evaluate_head(
             head=head,
@@ -354,16 +378,42 @@ def train_torch_linear_svm(
             y=y_test,
             batch_size=BATCH_SIZE,
             num_classes=num_classes,
+            criterion=criterion,
         )
 
+        test_loss = float(test_eval["loss"])
+
         history["train_loss"].append(float(epoch_loss))
+        history["test_loss"].append(test_loss)
         history["train_accuracy"].append(float(train_eval["accuracy"]))
         history["test_accuracy"].append(float(test_eval["accuracy"]))
+
+        if SAVE_WEIGHTS_PER_EPOCH and epoch_save_dir is not None:
+            epoch_checkpoint = {
+                "epoch": int(epoch),
+                "svm_head_state_dict": head.state_dict(),
+                "optimizer_state_dict": optimizer.state_dict(),
+                "train_loss": float(epoch_loss),
+                "test_loss": test_loss,
+                "train_accuracy": float(train_eval["accuracy"]),
+                "test_accuracy": float(test_eval["accuracy"]),
+                "input_features": int(input_features),
+                "num_classes": int(num_classes),
+            }
+
+            if epoch_checkpoint_extra is not None:
+                epoch_checkpoint.update(epoch_checkpoint_extra)
+
+            torch.save(
+                epoch_checkpoint,
+                epoch_save_dir / f"torch_svm_head_epoch_{epoch:03d}.pt",
+            )
 
         if epoch == 1 or epoch % 10 == 0 or epoch == SVM_EPOCHS:
             print(
                 f"Epoch {epoch:03d}/{SVM_EPOCHS} | "
-                f"Loss: {epoch_loss:.4f} | "
+                f"Train Loss: {epoch_loss:.4f} | "
+                f"Test Loss: {test_loss:.4f} | "
                 f"Train Acc: {train_eval['accuracy']:.4%} | "
                 f"Test Acc: {test_eval['accuracy']:.4%}"
             )
@@ -376,6 +426,7 @@ def train_torch_linear_svm(
         y=y_train,
         batch_size=BATCH_SIZE,
         num_classes=num_classes,
+        criterion=criterion,
     )
     final_test_eval = evaluate_head(
         head=head,
@@ -383,6 +434,7 @@ def train_torch_linear_svm(
         y=y_test,
         batch_size=BATCH_SIZE,
         num_classes=num_classes,
+        criterion=criterion,
     )
 
     metrics = {
@@ -398,6 +450,8 @@ def train_torch_linear_svm(
         "train_time_seconds": float(train_time),
         "train_accuracy": float(final_train_eval["accuracy"]),
         "test_accuracy": float(final_test_eval["accuracy"]),
+        "final_train_loss": float(final_train_eval["loss"]),
+        "final_test_loss": float(final_test_eval["loss"]),
         "test_correct": int(final_test_eval["correct"]),
         "test_samples": int(final_test_eval["samples"]),
         "confusion_matrix": final_test_eval["confusion_matrix"],
@@ -468,6 +522,23 @@ def main():
     print("Standardizing features...")
     X_train, X_test, feature_mean, feature_std = standardize_features(X_train, X_test)
 
+    checkpoint_stem = Path(CHECKPOINT_PATH).stem
+    output_dir = Path(RESULTS_DIR) / f"torch_svm_from_{checkpoint_stem}"
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    config = {
+        "output_classes": OUTPUT_CLASSES,
+        "image_inputsize": IMAGE_INPUTSIZE,
+        "kernel_shape": KERNEL_SHAPE,
+        "pool_size": POOL_SIZE,
+        "stride": STRIDE,
+        "widths": WIDTHS,
+        "hidden_layerwidths": HIDDEN_LAYERWIDTHS,
+        "checkpoint_path": CHECKPOINT_PATH,
+    }
+
+    epoch_save_dir = output_dir / "epoch_weights"
+
     print("Training PyTorch SVM-style head...")
     svm_head, metrics = train_torch_linear_svm(
         X_train=X_train,
@@ -476,27 +547,20 @@ def main():
         y_test=y_test,
         num_classes=num_classes,
         device=feature_device,
+        epoch_save_dir=epoch_save_dir,
+        epoch_checkpoint_extra={
+            "feature_mean": feature_mean.detach().cpu(),
+            "feature_std": feature_std.detach().cpu(),
+            "config": config,
+        },
     )
-
-    checkpoint_stem = Path(CHECKPOINT_PATH).stem
-    output_dir = Path(RESULTS_DIR) / f"torch_svm_from_{checkpoint_stem}"
-    output_dir.mkdir(parents=True, exist_ok=True)
 
     torch.save(
         {
             "svm_head_state_dict": svm_head.state_dict(),
             "feature_mean": feature_mean.detach().cpu(),
             "feature_std": feature_std.detach().cpu(),
-            "config": {
-                "output_classes": OUTPUT_CLASSES,
-                "image_inputsize": IMAGE_INPUTSIZE,
-                "kernel_shape": KERNEL_SHAPE,
-                "pool_size": POOL_SIZE,
-                "stride": STRIDE,
-                "widths": WIDTHS,
-                "hidden_layerwidths": HIDDEN_LAYERWIDTHS,
-                "checkpoint_path": CHECKPOINT_PATH,
-            },
+            "config": config,
             "metrics": json_safe(metrics),
         },
         output_dir / "torch_svm_head.pt",
@@ -508,11 +572,13 @@ def main():
     print("\nFinal PyTorch SVM-style Results")
     print(f"Train Accuracy: {metrics['train_accuracy']:.4%}")
     print(f"Test Accuracy:  {metrics['test_accuracy']:.4%}")
+    print(f"Final Test Loss: {metrics['final_test_loss']:.4f}")
     print(f"Correct: {metrics['test_correct']}/{metrics['test_samples']}")
     print("Confusion matrix:")
     print(np.array(metrics["confusion_matrix"]))
 
     print(f"\nSaved outputs to: {output_dir}")
+    print(f"Saved per-epoch SVM weights to: {epoch_save_dir}")
 
 
 if __name__ == "__main__":

@@ -119,11 +119,12 @@ def train_one_epoch_with_batches(
     optimizer,
     device: torch.device,
     use_amp: bool = False,
-) -> tuple[float, list[float], int]:
+) -> tuple[float, list[float], int, int, float]:
     model.train()
 
     total_loss = 0.0
     total_samples = 0
+    num_correct = 0
     batch_loss_history: list[float] = []
 
     scaler = torch.amp.GradScaler("cuda", enabled=(use_amp and device.type == "cuda"))
@@ -138,6 +139,10 @@ def train_one_epoch_with_batches(
             logits = model(images)
             loss = criterion(logits, labels)
 
+        # Record training accuracy from this batch before the optimizer update.
+        predictions = torch.argmax(logits.detach(), dim=1)
+        num_correct += int((predictions == labels).sum().item())
+
         scaler.scale(loss).backward()
         scaler.step(optimizer)
         scaler.update()
@@ -149,7 +154,8 @@ def train_one_epoch_with_batches(
         batch_loss_history.append(batch_loss)
 
     epoch_loss = total_loss / max(total_samples, 1)
-    return epoch_loss, batch_loss_history, total_samples
+    epoch_accuracy = num_correct / max(total_samples, 1)
+    return epoch_loss, batch_loss_history, total_samples, num_correct, epoch_accuracy
 
 
 def train_one_epoch(
@@ -161,7 +167,7 @@ def train_one_epoch(
     use_amp: bool = False,
 ) -> float:
     """Compatibility wrapper: returns only the average epoch loss."""
-    epoch_loss, _, _ = train_one_epoch_with_batches(
+    epoch_loss, _, _, _, _ = train_one_epoch_with_batches(
         model=model,
         train_loader=train_loader,
         criterion=criterion,
@@ -278,6 +284,8 @@ def _build_metrics_template(
         },
         "training": {
             "epoch_loss": [],
+            "epoch_accuracy": [],
+            "epoch_accuracy_percent": [],
             "batch_loss": [],
         },
         "test": {
@@ -414,7 +422,13 @@ def run_training_experiment(
         epoch_number = epoch + 1
         print(f"Epoch {epoch_number}/{train_config.epochs}")
 
-        train_loss, epoch_batch_losses, train_samples = train_one_epoch_with_batches(
+        (
+            train_loss,
+            epoch_batch_losses,
+            train_samples,
+            train_correct,
+            train_accuracy,
+        ) = train_one_epoch_with_batches(
             model=model,
             train_loader=train_loader,
             criterion=criterion,
@@ -426,9 +440,15 @@ def run_training_experiment(
         epoch_loss_history.append(float(train_loss))
         batch_loss_history.extend(float(loss) for loss in epoch_batch_losses)
         metrics["training"]["epoch_loss"].append(float(train_loss))
+        metrics["training"]["epoch_accuracy"].append(float(train_accuracy))
+        metrics["training"]["epoch_accuracy_percent"].append(float(train_accuracy * 100.0))
         metrics["training"]["batch_loss"].extend(float(loss) for loss in epoch_batch_losses)
 
-        print(f"Epoch {epoch_number} Train Loss: {train_loss:.4f}")
+        print(
+            f"Epoch {epoch_number} Train Loss: {train_loss:.4f} | "
+            f"Train Accuracy: {train_accuracy * 100:.2f}% "
+            f"({train_correct}/{train_samples})"
+        )
 
         final_result = evaluate(
             model=model,
@@ -446,9 +466,13 @@ def run_training_experiment(
         epoch_record = {
             "epoch": int(epoch_number),
             "train_loss": float(train_loss),
+            "train_accuracy": float(train_accuracy),
+            "train_accuracy_percent": float(train_accuracy * 100.0),
+            "train_correct": int(train_correct),
             "train_samples": int(train_samples),
             "test_loss": float(final_result.loss),
             "test_accuracy": float(final_result.accuracy),
+            "test_accuracy_percent": float(final_result.accuracy * 100.0),
             "test_correct": int(np.trace(final_result.confusion_matrix)),
             "test_samples": int(np.sum(final_result.confusion_matrix)),
         }
