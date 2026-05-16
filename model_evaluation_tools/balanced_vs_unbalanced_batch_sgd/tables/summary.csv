@@ -1,0 +1,3 @@
+label,source_model,device,epochs,learning_rate,batch_size,train_loss_initial,train_loss_final,test_loss_final,test_accuracy_final,loss_reduction_percent,training_time_seconds,estimated_parameter_count,metrics_path
+Unbalanced,pytorch,cuda,400,0.005,1024,1.9070056360244751,0.026992560994625093,0.03358309862017632,98.98,98.58455788044253,362.9313955999987,232650,unbalanced_metrics.json
+Balanced,pytorch,cuda,400,0.005,1024,1.9575194518651013,0.029251790550818987,0.034332347520931956,98.84529147982063,98.50567050442599,356.4063527999988,232650,balanced_metrics.json
