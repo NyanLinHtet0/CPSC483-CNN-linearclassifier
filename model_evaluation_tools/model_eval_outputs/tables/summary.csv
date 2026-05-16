@@ -1,0 +1,3 @@
+label,source_model,device,epochs,learning_rate,batch_size,train_loss_initial,train_loss_final,test_loss_final,test_accuracy_final,loss_reduction_percent,training_time_seconds,estimated_parameter_count,metrics_path
+BatchSGD with Momentum,pytorch,cuda,400,0.005,1024,1.120054808612504,0.0006987538353322334,0.04095819420410913,98.96860986547085,99.93761431762452,320.0821880000003,232650,sgdmom_metrics.json
+Adam Optimizer,pytorch,cuda,400,0.001,1024,0.6164936869110574,2.2671975178632484e-09,0.09196511660055194,99.09192825112108,99.99999963224319,351.82916249999835,232650,adam_metrics.json

@@ -13,7 +13,7 @@ from digit_canvas_torch_pytorch.digit_canvas import (
 from digit_canvas_torch_pytorch.digit_canvas.app_runner import parse_draw_map_args
 
 
-DEFAULT_PARAMETER_PATH = "training_runs/trained_pytorch_widths=[32,_64]_fc=[128,_64]_input(20,_20)_ysize=10_lr=0.005_batch=1024_epoch=400/run_pytorch_widths=[32,_64]_fc=[128,_64]_input(20,_20)_ysize=10_lr=0.005_batch=1024_epoch=400_epoch_400.pt"
+DEFAULT_PARAMETER_PATH = "training_runs/trained_pytorch_widths=[32,_64]_fc=[128,_64]_input(20,_20)_ysize=10_optimizer=sgd_momentum=0.9_lr=0.005_batch=1024_epoch=400/trained_pytorch_widths=[32,_64]_fc=[128,_64]_input(20,_20)_ysize=10_optimizer=sgd_momentum=0.9_lr=0.005_batch=1024_epoch=400.pt"
 DEFAULT_IMAGE_INPUTSIZE = (20, 20)
 DEFAULT_POOL_SIZE = (2, 2)
 DEFAULT_STRIDE = (2, 2)

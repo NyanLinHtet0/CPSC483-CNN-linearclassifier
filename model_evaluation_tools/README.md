@@ -9,7 +9,7 @@ It reads saved `metrics.json` files from both your NumPy multicore training code
 Compare two explicit metric files:
 
 ```bash
-python evaluate_models.py --metrics metrics.json metrics_numpy.json --labels "PyTorch GPU" "NumPy Multicore"
+python evaluate_models.py --metrics sgdmom_metrics.json adam_metrics.json --labels "BatchSGD with Momentum" "Adam Optimizer"
 ```
 
 Scan a training folder:

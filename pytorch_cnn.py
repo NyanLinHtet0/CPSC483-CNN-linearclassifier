@@ -12,12 +12,25 @@ def main():
     hidden_layerwidths = [128, 64]
 
     epochs = 400
-    learning_rate = 0.005
+
+    # Optimizer choices:
+    #   optimizer_name = "sgd"  -> plain SGD if momentum = 0.0
+    #   optimizer_name = "sgd"  -> SGD + momentum if momentum > 0.0
+    #   optimizer_name = "adam" -> Adam optimizer, momentum is ignored
+
+    optimizer_name = "adam"
+    momentum = 0.9
+    weight_decay = 0.0
+
+    # For SGD + momentum, 0.005 is fine to start.
+    # For Adam, try 0.001 first.
+    learning_rate = 0.001
     batch_size = 1024
 
     run_name = (
         f"widths={widths}_fc={hidden_layerwidths}_"
         f"input{image_inputsize}_ysize={output_class}_"
+        f"optimizer={optimizer_name}_momentum={momentum}_"
         f"lr={learning_rate}_batch={batch_size}_epoch={epochs}"
     )
 
@@ -39,6 +52,9 @@ def main():
         seed=3,
         use_amp=True,
         num_workers=0,
+        optimizer_name=optimizer_name,
+        momentum=momentum,
+        weight_decay=weight_decay,
 
         # Optional NumPy bridge:
         # Put your NumPy .npz path here if you want to initialize PyTorch from it.

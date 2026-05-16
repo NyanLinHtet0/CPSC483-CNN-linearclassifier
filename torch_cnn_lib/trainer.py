@@ -33,6 +33,30 @@ def seed_everything(seed: int) -> None:
     np.random.seed(seed)
 
 
+def build_optimizer(model: nn.Module, train_config: TrainConfig):
+    optimizer_name = train_config.optimizer_name.lower()
+
+    if optimizer_name == "sgd":
+        return torch.optim.SGD(
+            model.parameters(),
+            lr=train_config.learning_rate,
+            momentum=train_config.momentum,
+            weight_decay=train_config.weight_decay,
+        )
+
+    if optimizer_name == "adam":
+        return torch.optim.Adam(
+            model.parameters(),
+            lr=train_config.learning_rate,
+            weight_decay=train_config.weight_decay,
+        )
+
+    raise ValueError(
+        f"Unknown optimizer_name: {train_config.optimizer_name}. "
+        "Use 'sgd' or 'adam'."
+    )
+
+
 def _json_safe(value: Any) -> Any:
     if isinstance(value, np.ndarray):
         return value.tolist()
@@ -223,6 +247,9 @@ def _build_metrics_template(
             "epochs": int(train_config.epochs),
             "learning_rate": float(train_config.learning_rate),
             "batch_size": int(train_config.batch_size),
+            "optimizer_name": train_config.optimizer_name,
+            "momentum": float(train_config.momentum),
+            "weight_decay": float(train_config.weight_decay),
             "num_workers": int(train_config.num_workers),
             "use_amp": bool(train_config.use_amp),
             "seed": int(train_config.seed),
@@ -342,7 +369,13 @@ def run_training_experiment(
                 break
 
     criterion = nn.CrossEntropyLoss()
-    optimizer = torch.optim.SGD(model.parameters(), lr=train_config.learning_rate)
+    optimizer = build_optimizer(model, train_config)
+    print(
+        f"Optimizer: {train_config.optimizer_name} | "
+        f"lr={train_config.learning_rate} | "
+        f"momentum={train_config.momentum} | "
+        f"weight_decay={train_config.weight_decay}"
+    )
 
     print(model)
 

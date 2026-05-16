@@ -26,6 +26,12 @@ class TrainConfig:
     use_amp: bool = True
     num_workers: int = 0
 
+    # Optimizer settings.
+    # Change these from pytorch_cnn.py through TrainConfig.
+    optimizer_name: str = "sgd"   # "sgd" or "adam"
+    momentum: float = 0.0         # only used by SGD
+    weight_decay: float = 0.0     # optional L2 regularization
+
     # Existing PyTorch checkpoint behavior.
     load_existing_weights: bool = False
 
